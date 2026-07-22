@@ -1,6 +1,6 @@
 [package]
 name = "icp_beian_api"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "工业和信息化部 ICP 备案查询 API - 支持网站/APP/快应用/小程序,自动过码"
 license = "MIT"
