@@ -1,0 +1,64 @@
+[package]
+name = "icp_beian_api"
+version = "0.1.0"
+edition = "2021"
+description = "工业和信息化部 ICP 备案查询 API - 支持网站/APP/快应用/小程序,自动过码"
+license = "MIT"
+repository = "https://github.com/local/icp_beian_api"
+readme = "README.md"
+keywords = ["icp", "beian", "miit", "api", "rust"]
+categories = ["api-bindings", "web-programming", "asynchronous"]
+
+[lib]
+name = "icp_beian_api"
+path = "src/lib.rs"
+
+[[bin]]
+name = "icp_beian_api"
+path = "src/main.rs"
+
+[dependencies]
+# 异步运行时(按需裁剪,不用 full)
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "sync", "io-util", "signal"] }
+
+# HTTP 客户端 (beian.miit.gov.cn 调用)
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "gzip", "cookies"] }
+
+# HTTP 服务端 (对外 API)
+axum = { version = "0.7" }
+
+# 序列化
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# 错误处理
+thiserror = "1"
+
+# 加密算法 (/auth 的 authKey)
+md-5 = "0.10"
+base64 = "0.22"
+
+# 图像处理(滑块验证码边缘连续性匹配)
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+# 工具
+uuid = { version = "1", features = ["v4"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+async-trait = "0.1"
+parking_lot = "0.12"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["full", "macros", "rt-multi-thread"] }
+
+[profile.release]
+# 体积最小化 + 全量 LTO + 单 codegen 单元 + 去符号 + abort(无 unwind 表)
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+strip = true
+panic = "abort"
+debug = false
+
+[profile.dev]
+opt-level = 1
