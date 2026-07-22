@@ -22,7 +22,7 @@ use async_trait::async_trait;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use base64::Engine;
 use serde::{Deserialize, Serialize};
-use tracing::debug;
+use tracing::info;
 
 // ════════════════════════════════════════════════════════════════════
 // 滑块验证码挑战(无加密)
@@ -227,7 +227,7 @@ impl CaptchaSolver for SliderSolver {
         if score == f64::MAX {
             return Err(Error::captcha("图像尺寸异常,无法搜索缺口位置"));
         }
-        debug!("滑块匹配: x={} score={:.2}", target_x, score);
+        info!("🧩 滑块匹配: x={} (score {:.2})", target_x, score);
         Ok(target_x)
     }
 }

@@ -233,7 +233,7 @@ pub async fn serve(client: Arc<BeianClient>, bind: &str) -> crate::Result<()> {
         captcha_sessions: Arc::new(Mutex::new(HashMap::new())),
     };
     let app = router(state);
-    info!("icp_beian_api HTTP 服务启动,监听 {}", bind);
+    info!("🚀 HTTP 服务已启动: http://{}", bind);
     let listener = tokio::net::TcpListener::bind(bind)
         .await
         .map_err(|e| Error::other(format!("bind {} 失败: {}", bind, e)))?;

@@ -26,12 +26,16 @@ async fn main() {
     tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info,icp_beian_api=debug")),
+                .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info")),
         )
+        .with_target(false)
+        .without_time()
+        .with_ansi(true)
+        .compact()
         .init();
 
     if let Err(e) = real_main().await {
-        eprintln!("[error] {}", e);
+        eprintln!(" ✘ {}", e);
         std::process::exit(1);
     }
 }
@@ -39,10 +43,11 @@ async fn main() {
 async fn real_main() -> Result<()> {
     let args: Vec<String> = std::env::args().collect();
     let cmd = args.get(1).map(String::as_str).unwrap_or("serve");
+    let rest = args.get(2..).unwrap_or(&[]);
 
     match cmd {
-        "serve" => cmd_serve(&args[2..]).await,
-        "query" => cmd_query(&args[2..]).await,
+        "serve" => cmd_serve(rest).await,
+        "query" => cmd_query(rest).await,
         "version" | "-V" | "--version" => {
             println!("icp_beian_api {}", env!("CARGO_PKG_VERSION"));
             Ok(())

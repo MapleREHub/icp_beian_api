@@ -21,7 +21,7 @@ use parking_lot::Mutex;
 use serde_json::json;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
-use tracing::{debug, warn};
+use tracing::{info, warn};
 
 pub const API_BASE: &str = "https://hlwicpfwc.miit.gov.cn/icpproject_query/api";
 
@@ -286,7 +286,6 @@ impl BeianClient {
         let ts = now_ms();
         let auth_key = md5_hex(&format!("{}{}{}", DEFAULT_ACCOUNT, DEFAULT_SECRET, ts));
         let url = format!("{}/auth", self.config.api_base);
-        debug!("acquire_token: ts={}", ts);
 
         let resp = self
             .http
@@ -306,6 +305,7 @@ impl BeianClient {
             });
         }
         let p = envelope.params.ok_or_else(|| Error::other("/auth 响应缺少 params"))?;
+        info!("🔑 token 获取成功");
         Ok(Session {
             token: p.bussiness,
             refresh: p.refresh,
@@ -408,6 +408,7 @@ impl BeianClient {
         let list = params.get("list").and_then(|v| v.as_array()).cloned().unwrap_or_default();
 
         let records: Vec<BeianRecord> = list.into_iter().map(BeianRecord::from_raw).collect();
+        info!("✔ 查询成功: {} → {} 条记录", keyword, total);
         Ok(QueryResponse {
             search_type,
             keyword: keyword.to_string(),
