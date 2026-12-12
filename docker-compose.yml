@@ -1,0 +1,19 @@
+services:
+  icp-beian-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: icp-beian-api:latest
+    container_name: icp-beian-api
+    restart: unless-stopped
+    ports:
+      - "${HOST_PORT:-8080}:8080"
+    environment:
+      RUST_LOG: info
+    # 默认 serve(0.0.0.0:8080);自定义端口:["serve", "--port", "9000"]
+    command: ["serve"]
+    # 纯协议查询,无需挂载卷;健康探测见 README(外部访问 /healthz)
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL

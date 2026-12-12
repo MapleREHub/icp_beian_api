@@ -15,6 +15,7 @@
 - [支持能力](#支持能力)
 - [架构概览](#架构概览)
 - [快速开始](#快速开始)
+- [Docker 部署](#docker-部署)
 - [HTTP API 文档](#http-api-文档)
 - [CLI 用法](#cli-用法)
 - [作为 Rust 库使用](#作为-rust-库使用)
@@ -122,6 +123,87 @@ curl "http://127.0.0.1:8080/api/v1/query/fast_prog/示例"
   --type domain \
   --keyword baidu.com \
   --solver slider
+```
+
+---
+
+## Docker 部署
+
+镜像基于 **`scratch`**,只包含一个静态 musl 二进制 + CA 证书:**无 shell、无 libc、无包管理器**。
+拉取体积约 **1.8 MB**,是本项目"纯协议实现"优势的直接体现 —— 不需要 Chromium/Selenium/Playwright。
+
+### 构建
+
+```bash
+docker build -t icp-beian-api:latest .
+```
+
+构建阶段用 `rust:alpine`(原生 musl 目标,静态链接),运行时阶段拷贝二进制到 `scratch`。
+amd64 / arm64 自动适配,无需交叉编译工具链。
+
+### 运行
+
+```bash
+docker run -d --name icp-beian-api \
+  -p 8080:8080 \
+  -e RUST_LOG=info \
+  icp-beian-api:latest
+```
+
+### Docker Compose
+
+```bash
+docker compose up -d --build
+docker compose ps
+docker compose logs -f
+```
+
+### 端口与日志
+
+| 变量 | 默认 | 说明 |
+|------|------|------|
+| `RUST_LOG` | `info` | 日志级别(`error`/`warn`/`info`/`debug`/`trace`) |
+
+端口通过命令行参数控制(容器默认 `CMD ["serve"]`,监听 `0.0.0.0:8080`):
+
+```bash
+# 改用 9000 端口
+docker run -d -p 9000:9000 icp-beian-api:latest serve --port 9000
+```
+
+### 镜像体积构成
+
+| 组成 | 大小 |
+|------|------|
+| 静态二进制 | 3.3 MB |
+| CA 证书包(rustls 校验 `beian.miit.gov.cn` 用) | 179 KB |
+| **拉取体积(压缩后)** | **≈ 1.8 MB** |
+
+### 容器特性
+
+- **非 root 运行**:`USER 65534:65534`,并已 `cap_drop: ALL` + `no-new-privileges`(compose 中默认开启)
+- **零辅助程序**:镜像内只有业务二进制,不额外编译任何探测工具
+- **无需挂载卷**:所有状态在内存中,容器可随时销毁重建
+- **无需调优 `--shm-size`**:纯协议过码,不启动浏览器
+- **自动出网**:musl 自带 DNS 解析器,直连工信部接口,无需额外网络配置
+
+### 健康探测
+
+`scratch` 镜像内没有 shell、`curl`、`wget`,因此不配置容器内 `HEALTHCHECK`。
+服务自带的 `/healthz` 供外部探测:
+
+```bash
+curl -fsS http://127.0.0.1:8080/healthz   # {"status":"ok","version":"0.1.1"}
+```
+
+编排层(K8s / 负载均衡 / 外部监控)直接 GET 该地址即可;若你更在意容器自检,
+可把运行阶段基础镜像换成 `alpine` 并使用 busybox 的 `wget` 做 `HEALTHCHECK`(镜像约多 4 MB)。
+
+### 常用运维命令
+
+```bash
+docker exec icp-beian-api /app/icp_beian_api version
+docker logs -f icp-beian-api
 ```
 
 ---
@@ -321,8 +403,6 @@ icp_beian_api query --type <TYPE> --keyword <KEYWORD> [OPTIONS]
 | `--page-size N` | ✗ | 每页大小,默认 20 |
 | `--solver ...` | ✗ | 求解器: `slider` / `remote` / `manual` |
 
----
-
 ## 作为 Rust 库使用
 
 在 `Cargo.toml` 中:
@@ -487,6 +567,9 @@ icp_beian_api serve --solver slider \
 ```
 icp_beian_api/
 ├── Cargo.toml                  # 依赖 + 元信息
+├── Dockerfile                  # 多阶段构建(rust:alpine → scratch)
+├── docker-compose.yml          # 一键编排
+├── .dockerignore              # 构建上下文裁剪
 ├── README.md                   # 本文件
 └── src/
     ├── main.rs                 # CLI 入口(serve / query / version)
